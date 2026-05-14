@@ -881,9 +881,21 @@ if(savedMonth){ [...sel.options].forEach(o=>{ if(o.value===savedMonth) o.selecte
 sel.addEventListener('change', () => {
   saveState();
   localStorage.setItem('goye_current_month', currentMonth());
-  renderAll(loadState());
+  renderAll(migrateState(loadState()));
 });
-renderAll(loadState());
+renderAll(migrateState(loadState()));
+
+// Ensure all items have every field, even if saved before that field was added
+function migrateState(state) {
+  const ensureTime = item => { if(item.time === undefined) item.time = ''; return item; };
+  const ensureMusic = item => { if(!item.music) item.music = ['']; return item; };
+  const ensurePairs = item => { if(!item.pairs) item.pairs = [{point:'',scripture:''}]; return item; };
+  (state.prayer  ||[]).forEach(i => { ensureTime(i); ensureMusic(i); ensurePairs(i); });
+  (state.worship ||[]).forEach(i => ensureTime(i));
+  (state.praise  ||[]).forEach(i => ensureTime(i));
+  (state.offering||[]).forEach(i => { ensureTime(i); ensureMusic(i); ensurePairs(i); });
+  return state;
+}
 </script>
 </body>
 </html>
