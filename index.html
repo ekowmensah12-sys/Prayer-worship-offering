@@ -132,6 +132,12 @@
     .sub-del-btn{width:22px;height:22px;border-radius:50%;border:1px solid #DDD;background:#F5F0E8;color:#bbb;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .18s;}
     .sub-del-btn:hover{background:#ffe0e0;border-color:#f0aaaa;color:#cc3333;}
 
+
+    /* ── TIME FIELD ── */
+    .time-row{display:flex;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid #E8E2D8;}
+    .time-row .field-label{margin-bottom:0;white-space:nowrap;}
+    .time-input{width:130px!important;padding:7px 10px!important;font-size:13.5px!important;font-family:'Source Sans 3',sans-serif;}
+    .time-hint{font-size:11px;color:#B0A890;margin-left:2px;}
     /* ── SONG CARD ── */
     .song-card .row-top{display:flex;align-items:center;gap:10px;margin-bottom:10px;padding-right:34px;}
     .song-card .row-top>div:last-child{flex:1;}
@@ -281,13 +287,13 @@ function makeDefaultState() {
 }
 
 function makePrayerItem() {
-  return { id:uid(), title:'', yt:'', music:[''], pairs:[{point:'',scripture:''}] };
+  return { id:uid(), title:'', yt:'', music:[''], pairs:[{point:'',scripture:''}], time:'' };
 }
 function makeOfferingItem() {
-  return { id:uid(), title:'', music:[''], pairs:[{point:'',scripture:''}] };
+  return { id:uid(), title:'', music:[''], pairs:[{point:'',scripture:''}], time:'' };
 }
 function makeSongItem() {
-  return { id:uid(), title:'', yt:'' };
+  return { id:uid(), title:'', yt:'', time:'' };
 }
 
 // ─── SAVE / LOAD ──────────────────────────────────────────────────────────────
@@ -325,6 +331,7 @@ function collectPrayer() {
     title:    c.querySelector('.p-title')?.value    || '',
     yt:       c.querySelector('.p-yt')?.value       || '',
     music:    [...c.querySelectorAll('.music-input')].map(i => i.value),
+    time:     c.querySelector('.item-time')?.value || '',
     pairs:    [...c.querySelectorAll('.pair-group')].map(g => ({
       point:     g.querySelector('.point-input')?.value     || '',
       scripture: g.querySelector('.scripture-input')?.value || '',
@@ -337,6 +344,7 @@ function collectOffering() {
     id:         c.dataset.id,
     title:      c.querySelector('.p-title')?.value || '',
     music:      [...c.querySelectorAll('.offering-music-input')].map(i => i.value),
+    time:       c.querySelector('.item-time')?.value || '',
     pairs:      [...c.querySelectorAll('.pair-group')].map(g => ({
       point:     g.querySelector('.point-input')?.value     || '',
       scripture: g.querySelector('.scripture-input')?.value || '',
@@ -349,6 +357,7 @@ function collectSongs(sec) {
     id:     c.dataset.id,
     title:  c.querySelector('.s-title')?.value  || '',
     yt:     c.querySelector('.s-yt')?.value     || '',
+    time:   c.querySelector('.item-time')?.value  || '',
   }));
 }
 
@@ -393,7 +402,7 @@ function buildOfferingCard(item, idx) {
     <div class="p-card-top">
       <div class="item-num">${idx+1}</div>
       <div>
-        <div class="field-label">Offering Section Title</div>
+        <div class="field-label">Offering Title</div>
         <input type="text" class="p-title" placeholder="e.g. Tithes & Offering, First Fruits…" value="${esc(item.title)}" oninput="scheduleSave()"/>
       </div>
     </div>
@@ -410,6 +419,11 @@ function buildOfferingCard(item, idx) {
         <button class="sub-add-btn" onclick="addPair(this)">+ Add Pair</button>
       </div>
       <div class="pairs-list">${pairsHTML}</div>
+    </div>
+    <div class="time-row">
+      <div class="field-label">⏱ Duration (mins)</div>
+      <input type="text" class="time-input item-time" placeholder="e.g. 15" value="${esc(item.time||'')}" oninput="scheduleSave()"/>
+      <span class="time-hint">minutes</span>
     </div>
   `;
   return d;
@@ -433,7 +447,7 @@ function buildPrayerCard(item, idx) {
     <div class="p-card-top">
       <div class="item-num">${idx+1}</div>
       <div>
-        <div class="field-label">Prayer Section Title</div>
+        <div class="field-label">Prayer Session</div>
         <input type="text" class="p-title" placeholder="e.g. Opening Prayer, Intercession…" value="${esc(item.title)}" oninput="scheduleSave()"/>
       </div>
     </div>
@@ -460,6 +474,11 @@ function buildPrayerCard(item, idx) {
         <button class="sub-add-btn" onclick="addPair(this)">+ Add Pair</button>
       </div>
       <div class="pairs-list">${pairsHTML}</div>
+    </div>
+    <div class="time-row">
+      <div class="field-label">⏱ Duration (mins)</div>
+      <input type="text" class="time-input item-time" placeholder="e.g. 15" value="${esc(item.time||'')}" oninput="scheduleSave()"/>
+      <span class="time-hint">minutes</span>
     </div>
   `;
   return d;
@@ -544,7 +563,11 @@ function buildSongCard(sec, item, idx) {
       <div class="field-label">YouTube Link</div>
       <div class="yt-wrap">${YT_SVG}<input type="url" class="s-yt" placeholder="https://www.youtube.com/watch?v=…" value="${esc(item.yt)}" oninput="scheduleSave()"/></div>
     </div>
-
+    <div class="time-row">
+      <div class="field-label">⏱ Duration (mins)</div>
+      <input type="text" class="time-input item-time" placeholder="e.g. 15" value="${esc(item.time||'')}" oninput="scheduleSave()"/>
+      <span class="time-hint">minutes</span>
+    </div>
   `;
   return d;
 }
@@ -749,6 +772,14 @@ async function exportPDF() {
         // Title
         doc.setFont('helvetica','bold'); doc.setFontSize(11.5); doc.setTextColor(26,26,26);
         doc.text(item.title||'(No title entered)',ML+14,cx);
+        // Time badge
+        if(item.time){
+          doc.setFillColor(...C.bg); doc.setDrawColor(...C.bd); doc.setLineWidth(0.3);
+          const timeW = doc.getTextWidth('⏱ '+item.time+' mins') + 6;
+          doc.roundedRect(PW-MR-timeW-2, cx-5, timeW+2, 6.5, 1.5, 1.5, 'FD');
+          doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(r,g,b);
+          doc.text('⏱ '+item.time+' mins', PW-MR-timeW+1, cx);
+        }
         cx+=8;
 
         // YouTube
